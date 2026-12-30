@@ -30,7 +30,8 @@ final class ClassPatterns {
         String packageName = packageEnd < 0 ? "" : className.substring(0, packageEnd);
         int nested = className.indexOf('$', packageEnd + 1);
         String topLevelClass = nested < 0 ? className : className.substring(0, nested);
-        for (String pattern : patterns) {
+        for (String written : patterns) {
+            String pattern = written.trim();
             boolean matches;
             if (pattern.endsWith(PACKAGE_AND_BELOW)) {
                 String named = pattern.substring(0, pattern.length() - PACKAGE_AND_BELOW.length());
