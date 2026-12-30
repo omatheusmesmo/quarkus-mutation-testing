@@ -45,5 +45,7 @@ Notes:
 1. Fork the repository and create a branch from `main`.
 2. Write focused tests covering your change (existing tests live in `deployment/src/test` and `integration-tests/src/test`).
 3. Make sure the full `mvn clean install` build passes.
-4. Use [Conventional Commits](https://www.conventionalcommits.org/) and sign off your commits with the Developer Certificate of Origin (`git commit -s`).
+4. Use [Conventional Commits](https://www.conventionalcommits.org/).
 5. Reference the related issue in the commit or PR description (for example `Closes #123` or `Part of #123`).
+
+As in Quarkus, all contributions are subject to the [Developer Certificate of Origin (DCO)](https://developercertificate.org/). A sign-off in the commits (`git commit -s`) is welcome and not required.
