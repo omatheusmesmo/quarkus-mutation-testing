@@ -93,6 +93,18 @@ class MutantDiscoveryTest {
                 .containsExactlyElementsOf(elements(mutated));
     }
 
+    @Test
+    void theSpacesAroundAClassPatternAreIgnored() {
+        List<String> patterns = List.of("OrderService", " SecuredResource ");
+        MutantSelection included = new MutantSelection(true, true, true, patterns, List.of());
+        MutantSelection excluded = new MutantSelection(true, true, true, List.of(), patterns);
+
+        assertThat(MutantDiscovery.mutants(index, included).keySet()).extracting(Mutant::className)
+                .contains(PACKAGE + "OrderService", PACKAGE + "SecuredResource");
+        assertThat(MutantDiscovery.mutants(index, excluded).keySet()).extracting(Mutant::className)
+                .doesNotContain(PACKAGE + "OrderService", PACKAGE + "SecuredResource");
+    }
+
     private static List<String> elements(String list) {
         return list == null ? List.of() : List.of(list.split(", "));
     }
