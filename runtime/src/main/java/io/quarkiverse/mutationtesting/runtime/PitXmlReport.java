@@ -12,6 +12,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import io.quarkiverse.mutationtesting.runtime.MutationReport.Entry;
@@ -29,6 +31,8 @@ import io.quarkiverse.mutationtesting.runtime.MutationReport.Status;
 public final class PitXmlReport {
 
     public static final String FILE = "mutations.xml";
+
+    private static final Pattern ROOT = Pattern.compile("<mutations\\b([^>]*?)/?>");
 
     /**
      * The file next to the report with the source file and the line of every mutant, written when the
@@ -217,16 +221,30 @@ public final class PitXmlReport {
 
     /**
      * Merges PIT's {@code mutations.xml} lines and this extension's XML report lines into a single valid
-     * {@code mutations.xml} document.
+     * {@code mutations.xml} document. The root element keeps the attributes that PIT gave it, such as
+     * {@code partial="true"}.
      */
     public static List<String> merge(List<String> ownLines, List<String> pitLines) {
         List<String> merged = new ArrayList<>();
         merged.add("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
-        merged.add("<mutations>");
+        merged.add("<mutations" + attributesOfTheRoot(pitLines) + ">");
         addMutationElements(pitLines, merged);
         addMutationElements(ownLines, merged);
         merged.add("</mutations>");
         return merged;
+    }
+
+    private static String attributesOfTheRoot(List<String> lines) {
+        if (lines == null) {
+            return "";
+        }
+        for (String line : lines) {
+            Matcher root = ROOT.matcher(line);
+            if (root.find()) {
+                return root.group(1).stripTrailing();
+            }
+        }
+        return "";
     }
 
     private static void addMutationElements(List<String> lines, List<String> target) {
@@ -234,10 +252,8 @@ public final class PitXmlReport {
             return;
         }
         for (String line : lines) {
-            String stripped = line.replaceFirst("^\\s*<\\?xml[^>]*\\?>\\s*", "")
-                    .replace("<mutations>", "")
-                    .replace("</mutations>", "")
-                    .replace("<mutations/>", "");
+            String stripped = ROOT.matcher(line.replaceFirst("^\\s*<\\?xml[^>]*\\?>\\s*", "")).replaceAll("")
+                    .replace("</mutations>", "");
             if (!stripped.isBlank()) {
                 target.add(stripped);
             }
