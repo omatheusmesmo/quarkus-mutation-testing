@@ -3,14 +3,18 @@ package io.quarkiverse.mutationtesting.test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
+import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
 import java.util.List;
 
+import javax.xml.parsers.DocumentBuilderFactory;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.xml.sax.InputSource;
 
 import io.quarkiverse.mutationtesting.runtime.ActiveMutant;
 import io.quarkiverse.mutationtesting.runtime.Mutant;
@@ -125,14 +129,14 @@ class PitXmlReportTest {
     }
 
     @Test
-    void mergesPitMutationsIntoOneValidMutationsXmlDocument() {
+    void mergesPitMutationsIntoOneValidMutationsXmlDocument() throws Exception {
         List<String> ownLines = PitXmlReport.lines(List.of(
                 new Entry(new Mutant(SERVICE, "cancel", "()V", "jakarta.transaction.Transactional",
                         ActiveMutant.ON_METHOD), Status.KILLED, ROLLS_BACK)),
                 List.of(), List.of());
         List<String> pitLines = List.of(
                 "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
-                "<mutations>",
+                "<mutations partial=\"true\">",
                 "<mutation detected='true' status='KILLED' numberOfTestsRun='1'>",
                 "    <sourceFile>OrderService.java</sourceFile>",
                 "    <mutatedClass>com.acme.OrderService</mutatedClass>",
@@ -140,9 +144,11 @@ class PitXmlReportTest {
                 "<mutation detected='false' status='SURVIVED' numberOfTestsRun='2'><mutatedMethod>total</mutatedMethod></mutation>",
                 "</mutations>");
 
-        assertThat(PitXmlReport.merge(ownLines, pitLines)).containsExactly(
+        List<String> merged = PitXmlReport.merge(ownLines, pitLines);
+
+        assertThat(merged).containsExactly(
                 "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
-                "<mutations>",
+                "<mutations partial=\"true\">",
                 "<mutation detected='true' status='KILLED' numberOfTestsRun='1'>",
                 "    <sourceFile>OrderService.java</sourceFile>",
                 "    <mutatedClass>com.acme.OrderService</mutatedClass>",
@@ -150,6 +156,9 @@ class PitXmlReportTest {
                 "<mutation detected='false' status='SURVIVED' numberOfTestsRun='2'><mutatedMethod>total</mutatedMethod></mutation>",
                 ownLines.get(2),
                 "</mutations>");
+        assertThat(DocumentBuilderFactory.newInstance().newDocumentBuilder()
+                .parse(new InputSource(new StringReader(String.join("\n", merged))))
+                .getElementsByTagName("mutation").getLength()).isEqualTo(3);
     }
 
     @Test

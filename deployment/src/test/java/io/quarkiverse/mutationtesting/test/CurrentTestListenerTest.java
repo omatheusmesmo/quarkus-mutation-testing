@@ -63,7 +63,8 @@ public class CurrentTestListenerTest {
         Path pitReports = tempDir.resolve("pit-reports/202601010200");
         Files.createDirectories(pitReports);
         Files.writeString(pitReports.resolve(PitXmlReport.FILE),
-                "<mutations>\n<mutation detected='false' status='SURVIVED'><mutatedClass>com.acme.Helper</mutatedClass></mutation>\n</mutations>",
+                "<mutations partial=\"true\">\n<mutation detected='false' status='SURVIVED'>"
+                        + "<mutatedClass>com.acme.Helper</mutatedClass></mutation>\n</mutations>",
                 StandardCharsets.UTF_8);
 
         System.setProperty(MutantInvocations.REPORT_PROPERTY, report.toString());
@@ -78,7 +79,7 @@ public class CurrentTestListenerTest {
         List<String> written = Files.readAllLines(report.resolveSibling(PitXmlReport.FILE), StandardCharsets.UTF_8);
         assertThat(written).containsExactly(
                 "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
-                "<mutations>",
+                "<mutations partial=\"true\">",
                 "<mutation detected='false' status='SURVIVED'><mutatedClass>com.acme.Helper</mutatedClass></mutation>",
                 "<mutation detected='true' status='KILLED' numberOfTestsRun='0'><sourceFile>OrderService.java</sourceFile>"
                         + "<mutatedClass>com.acme.OrderService</mutatedClass><mutatedMethod>save</mutatedMethod>"
