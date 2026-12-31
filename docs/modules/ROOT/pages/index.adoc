@@ -201,8 +201,33 @@ nothing about the mutant.
 
 The same results are written to `mutation-testing/mutations.tsv` in the build directory (`target` with Maven, `build`
 with Gradle, so `build/mutation-testing/mutations.tsv`), one mutant in every line,
-with the columns separated by tabs: result, class, method, method descriptor, annotation, index of the parameter
-(`-1` when the annotation is on the method) and the detail of the result. A method that the class has more than
+with the columns separated by tabs: result, class, method, method descriptor, annotation, index
+and the detail of the result. The index column identifies what the mutant is on:
+
+[cols="1,4"]
+|===
+|Index |Mutant
+
+|`0` and up
+|An annotation of the parameter at that zero-based index.
+
+|`-1`
+|An annotation of the method.
+
+|`-2`
+|An annotation of the class (the method column is empty).
+
+|`-3`
+|An annotation of a field (the method column has the name of the field, and the descriptor column its type).
+
+|`-4`
+|An HTTP permission of the configuration (the class column is `quarkus.http.auth.permission`, the method column the name of the permission, and the annotation column its policy).
+
+|`-5`
+|A method body (the annotation column is `method-body(...)`).
+|===
+
+A method that the class has more than
 one of with the same name is told from the others by its parameter types: the summary says `Catalog#find(String, int)`,
 and the line of the mutant has one more column, `overloaded`. The tests that do not pass twice are listed in `non-repeatable-tests.txt` in the same directory. Use
 `quarkus.mutation-testing.non-repeatable-tests=fail` to fail the build when any non-repeatable test is
@@ -358,7 +383,8 @@ mvn test -Dquarkus.mutation-testing.enabled=true \
 ----
 
 When `quarkus.mutation-testing.changed.base` is omitted, the extension uses the merge base with the default branch
-(`origin/HEAD`, `origin/main`, `origin/master`, `main`, or `master`).
+(`origin/HEAD`, `origin/main`, `origin/master`, `main`, or `master`). In a repository that has none of them, it compares
+with `HEAD~1`, and with `HEAD` when there is only one commit, where only the changes that are not committed count.
 
 For pull requests on GitHub Actions, check out with full history (`fetch-depth: 0`) and write surviving mutants to
 the job summary:
@@ -388,7 +414,7 @@ jobs:
         if: always() && hashFiles('target/mutation-testing/mutations.tsv') != ''
         run: |
           echo "### Surviving annotation mutants" >> "$GITHUB_STEP_SUMMARY"
-          awk -F '\t' '$1 == "SURVIVED" { print "- `" $2 "#" $3 "` (`" $5 "`): " $7 }' \
+          awk -F '\t' '$1 == "SURVIVED" { target = ($3 == "" ? $2 : $2 "#" $3); if ($6 + 0 >= 0) target = target " (parameter " $6 ")"; print "- `" target "` (`" $5 "`): " $7 }' \
             target/mutation-testing/mutations.tsv >> "$GITHUB_STEP_SUMMARY"
 ----
 
