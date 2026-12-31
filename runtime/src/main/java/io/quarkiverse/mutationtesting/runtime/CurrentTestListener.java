@@ -106,7 +106,11 @@ public class CurrentTestListener implements TestExecutionListener {
                         Files.exists(sources) ? Files.readAllLines(sources) : List.of(),
                         Files.exists(coverage) ? Files.readAllLines(coverage) : List.of());
                 if (pitXml != null && !pitXml.isBlank()) {
-                    xml = PitXmlReport.merge(xml, Path.of(pitXml));
+                    Path pitReport = Path.of(pitXml);
+                    if (PitXmlReport.resolvePitXml(pitReport) == null) {
+                        System.out.println("No report of PIT found at " + pitReport.toAbsolutePath().normalize());
+                    }
+                    xml = PitXmlReport.merge(xml, pitReport);
                 }
                 Files.write(Path.of(report).resolveSibling(PitXmlReport.FILE), xml);
             }

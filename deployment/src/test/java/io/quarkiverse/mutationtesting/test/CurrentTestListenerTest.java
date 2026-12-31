@@ -92,6 +92,33 @@ public class CurrentTestListenerTest {
     }
 
     @Test
+    public void testPlanFinishedSaysWhereNoReportOfPitWasFound(@TempDir Path tempDir) throws IOException {
+        Path report = tempDir.resolve("mutation-testing/mutations.tsv");
+        MutationReport.write(report, List.of(new Entry(
+                new Mutant("com.acme.OrderService", "save", "()V", "jakarta.transaction.Transactional",
+                        ActiveMutant.ON_METHOD),
+                Status.KILLED, "com.acme.OrderTest#saves()")));
+        Path empty = Files.createDirectory(tempDir.resolve("pit-reports"));
+
+        System.setProperty(MutantInvocations.REPORT_PROPERTY, report.toString());
+        System.setProperty(MutantInvocations.PIT_XML_PROPERTY, empty.toString());
+
+        PrintStream previousOut = System.out;
+        ByteArrayOutputStream captured = new ByteArrayOutputStream();
+        try {
+            System.setOut(new PrintStream(captured, true, StandardCharsets.UTF_8));
+            LauncherFactory.create(LauncherConfig.builder()
+                    .enableLauncherSessionListenerAutoRegistration(false).build())
+                    .execute(LauncherDiscoveryRequestBuilder.request().selectors(selectClass(BaseCase.class)).build());
+        } finally {
+            System.setOut(previousOut);
+        }
+
+        assertThat(captured.toString(StandardCharsets.UTF_8)).contains("No report of PIT found at " + empty);
+        assertThat(report.resolveSibling(PitXmlReport.FILE)).content().contains("com.acme.OrderService");
+    }
+
+    @Test
     public void testPlanFinishedRespectsConfiguredReportFormats(@TempDir Path tempDir) throws IOException {
         Path report = tempDir.resolve("mutation-testing/mutations.tsv");
         MutationReport.write(report, List.of(new Entry(
