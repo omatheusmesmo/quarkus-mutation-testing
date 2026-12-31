@@ -294,7 +294,9 @@ public interface MutationTestingBuildTimeConfig {
         /**
          * Git ref to compare against when {@code scope=changed}. When omitted, the extension uses the merge
          * base with the default branch ({@code origin/HEAD}, {@code origin/main}, {@code origin/master},
-         * {@code main}, {@code master}, or {@code HEAD~1}).
+         * {@code main}, or {@code master}). In a repository that has none of them, it compares with
+         * {@code HEAD~1}, and with {@code HEAD} when there is only one commit, where only the changes that are
+         * not committed count.
          */
         Optional<String> base();
     }
