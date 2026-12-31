@@ -32,6 +32,8 @@ final class MutantLocations {
 
     private static final int LINES_OF_A_DECLARATION = 30;
 
+    private static final Pattern STRING = Pattern.compile("\"(?:\\\\.|[^\"\\\\])*\"");
+
     /**
      * From the first character to the one after the last, both counted from 1.
      */
@@ -83,8 +85,7 @@ final class MutantLocations {
             declaration = declarationOfTheClass(source, mutant.className());
             searchFrom = declaration;
         } else if (index == ActiveMutant.ON_FIELD) {
-            declaration = firstLineWith(source, "\\b" + Pattern.quote(mutant.methodName()) + "\\b\\s*[;=:]",
-                    declarationOfTheClass(source, mutant.className()));
+            declaration = declarationOfTheField(source, mutant);
             searchFrom = declaration;
         } else {
             searchFrom = Math.max(1, Math.min(firstBodyLine, source.size()));
@@ -225,6 +226,18 @@ final class MutantLocations {
         String simpleName = className.substring(Math.max(className.lastIndexOf('.'), className.lastIndexOf('$')) + 1);
         return firstLineWith(source,
                 "\\b(class|interface|record|enum|object)\\s+" + Pattern.quote(simpleName) + "\\b", 1);
+    }
+
+    /**
+     * The name of a field comes after its type, or after {@code val} or {@code var} in Kotlin. The name of a
+     * value of an annotation comes after a parenthesis or a comma, or starts the line. A line that has the name
+     * in any place is only taken when no line has it after a type, as for a type that ends on the line before.
+     */
+    private static int declarationOfTheField(List<String> source, Mutant mutant) {
+        List<String> code = source.stream().map(line -> STRING.matcher(line).replaceAll("\"\"")).toList();
+        String name = "\\b" + Pattern.quote(mutant.methodName()) + "\\b\\s*[;=:]";
+        return firstLineWith(code, "[\\w$>\\]]\\s+" + name,
+                firstLineWith(code, name, declarationOfTheClass(source, mutant.className())));
     }
 
     private static int declarationOfTheMethod(List<String> source, String methodName, int firstBodyLine) {

@@ -74,6 +74,63 @@ class MutantLocationsTest {
     }
 
     @Test
+    void aValueOfAnAnnotationWithTheNameOfTheFieldIsNotTakenForTheField() {
+        List<String> source = """
+                @Table(name = "customers")
+                @NamedQuery(
+                        name = "byName", query = "select c where c.id = :id and name = 1")
+                @Schema(description = "a customer, by name: first and last")
+                public class Customer {
+
+                    @Column(name = "sku")
+                    public String code;
+
+                    @NotBlank
+                    @Column(name = "full_name")
+                    public String name;
+
+                    @Column(name = "tags") @NotEmpty
+                    public List<String> tags = List.of();
+                }
+                """.lines().toList();
+
+        assertThat(MutantLocations.of(source, field("name", "NotBlank"), 1)).isEqualTo(new Span(10, 5, 10, 14));
+        assertThat(MutantLocations.of(source, field("tags", "NotEmpty"), 1)).isEqualTo(new Span(14, 28, 14, 37));
+    }
+
+    @Test
+    void aFieldOfKotlinIsFoundAfterValOrVar() {
+        List<String> source = """
+                @Table(name = "customers")
+                class Customer(
+                    @field:Size(max = 5) val code: String,
+                    @field:NotBlank val name: String,
+                ) {
+                    fun rename(mail: String) = copy(mail)
+
+                    var mail: String? = null
+                }
+                """.lines().toList();
+
+        assertThat(MutantLocations.of(source, field("name", "NotBlank"), 1).startLine()).isEqualTo(4);
+        assertThat(MutantLocations.of(source, field("mail", "Email"), 1).startLine()).isEqualTo(8);
+    }
+
+    @Test
+    void aFieldWhoseTypeIsOnTheLineBeforeIsFound() {
+        List<String> source = """
+                public class Customer {
+
+                    @NotBlank
+                    public String
+                            name;
+                }
+                """.lines().toList();
+
+        assertThat(MutantLocations.of(source, field("name", "NotBlank"), 1)).isEqualTo(new Span(3, 5, 3, 14));
+    }
+
+    @Test
     void anAnnotationOfATypeArgumentIsFoundBetweenTheAngleBracketsOfTheType() {
         List<String> source = """
                 public class Tags {
@@ -101,6 +158,11 @@ class MutantLocationsTest {
 
         assertThat(MutantLocations.ofConfiguration(configuration, permission)).isEqualTo(new Span(2, 1, 2, 62));
         assertThat(MutantLocations.ofConfiguration(List.of("quarkus.http.port=8080"), permission)).isNull();
+    }
+
+    private static Mutant field(String name, String constraint) {
+        return new Mutant("com.acme.Customer", name, "Ljava/lang/String;", "jakarta.validation.constraints." + constraint,
+                ActiveMutant.ON_FIELD);
     }
 
     private static Mutant mutant(String method, String annotation, int parameterIndex) {
